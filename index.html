@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vocometer — Vocal Health Monitor</title>
+<style>
+  :root{
+    --primary:#00288E; --bg:#FBF8FF; --ink:#1A1B22; --muted:#444653;
+    --green:#15803D; --green-soft:#DCFCE7; --amber:#FEF3C7; --red:#E11D48;
+    --border:#E1E1F2; --surface:#FFFFFF; --blue-soft:#DDE1FF;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; font-family:-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;}
+  body{background:var(--bg); color:var(--ink); display:flex; justify-content:center;}
+  .phone{width:100%; max-width:440px; min-height:100vh; padding:20px; display:flex; flex-direction:column;}
+  .topbar{display:flex; align-items:center; gap:12px; margin-bottom:14px;}
+  .back{width:40px; height:40px; border-radius:8px; border:1px solid var(--border); background:#fff; font-size:18px; cursor:pointer;}
+  h1{font-size:24px; font-weight:700;}
+  .sub{color:var(--muted); font-size:13px; margin:2px 0 14px;}
+  .pill{display:inline-block; border-radius:50px; padding:5px 12px; font-size:11px; font-weight:600;}
+  .pill.green{background:var(--green-soft); color:var(--green);}
+  .pill.amber{background:var(--amber); color:#92400E;}
+  .pill.red{background:var(--red); color:#fff;}
+  .card{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:18px; margin:10px 0;}
+  .row{display:flex; gap:12px; align-items:center;}
+  .col{flex:1;}
+  button.primary{width:100%; background:var(--primary); color:#fff; border:0; border-radius:12px; padding:16px; font-size:16px; cursor:pointer; margin-top:auto;}
+  button.outline{background:#fff; color:var(--primary); border:1px solid var(--border); border-radius:50px; padding:11px 16px; font-size:13px; cursor:pointer;}
+  .lang{display:flex; align-items:center; justify-content:space-between; background:#fff; border:1px solid var(--border); border-radius:14px; padding:18px; margin:8px 0; cursor:pointer;}
+  .lang .name{font-size:18px;} .lang .desc{color:var(--muted); font-size:13px;}
+  .chip{border:1px solid var(--border); background:#fff; border-radius:10px; padding:10px 14px; font-size:13px; cursor:pointer;}
+  .chip.sel{background:var(--primary); color:#fff; border-color:var(--primary);}
+  .pcard{display:flex; gap:12px; align-items:center; background:#fff; border:1px solid var(--border); border-radius:14px; padding:14px; margin:8px 0; cursor:pointer;}
+  .pcard.active{border:2px solid var(--primary);}
+  .avatar{width:48px; height:48px; border-radius:50%; background:var(--blue-soft); color:var(--primary); display:flex; align-items:center; justify-content:center; font-weight:700;}
+  .pcard.active .avatar{background:var(--primary); color:#fff;}
+  .hero{width:150px; height:150px; border-radius:50%; background:var(--blue-soft); margin:12px auto; display:flex; align-items:center; justify-content:center; font-size:52px; cursor:pointer;}
+  .timer{font-family:ui-monospace,Menlo,monospace; font-size:34px; color:var(--primary); text-align:center;}
+  .meter{height:22px; border-radius:11px; overflow:hidden; display:flex; margin:10px 0;}
+  .meter div{flex:1;} .m-red{background:#fecaca;} .m-amber{background:var(--amber);} .m-green{background:#86efac;}
+  .needle-wrap{position:relative; height:30px;}
+  .needle{width:10px; background:#fff; border:1px solid var(--border); border-radius:5px; height:30px; position:absolute; top:-22px; transition:left .1s;}
+  canvas.wave{width:100%; height:90px; background:#EFF6FF; border-radius:12px;}
+  .param{display:flex; justify-content:space-between; padding:11px 2px; border-bottom:1px solid var(--border); font-family:ui-monospace,Menlo,monospace; font-size:14px;}
+  .z{border-radius:6px; padding:2px 9px; font-size:11px; font-family:inherit;}
+  .z-green{background:var(--green-soft); color:var(--green);}
+  .z-amber{background:var(--amber); color:#92400E;}
+  .z-red{background:#ffe4e6; color:var(--red);}
+  .footer-note{color:var(--muted); font-size:11px; text-align:center; margin:14px 0 6px;}
+  .field{width:100%; padding:12px; border:1px solid var(--border); border-radius:10px; font-size:15px; margin:6px 0 14px;}
+  .flabel{font-size:13px; color:var(--muted);}
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+<div class="phone">
+  <!-- LANGUAGE -->
+  <div id="scr-lang">
+    <div style="text-align:center; margin:36px 0 18px;">
+      <div style="width:120px;height:120px;border-radius:28px;background:var(--primary);margin:0 auto 14px;display:flex;align-items:center;justify-content:center;font-size:52px;">🎙️</div>
+      <h1>Vocometer</h1>
+      <div class="sub">Vocal Health Monitor · 嗓音分析师 · 嗓音分析師</div>
+    </div>
+    <div class="lang" onclick="pickLang('en')"><div><div class="name">English</div></div><div style="color:var(--primary)">›</div></div>
+    <div class="lang" onclick="pickLang('zh-CN')"><div><div class="name">简体中文</div><div class="desc">普通话</div></div><div style="color:var(--primary)">›</div></div>
+    <div class="lang" onclick="pickLang('zh-HK')"><div><div class="name">繁體中文（廣東話）</div><div class="desc">廣東話</div></div><div style="color:var(--primary)">›</div></div>
+    <div class="footer-note">On-device analysis only.</div>
+  </div>
+
+  <!-- CHOOSE PROFILE -->
+  <div id="scr-profiles" class="hidden">
+    <div class="topbar"><button class="back" onclick="show('scr-lang')">←</button>
+      <button class="back" onclick="speak('pick_profile_hint')">🔊</button>
+      <div><h1 id="t-choose">Choose Your Profile</h1><div class="sub">Vocometer · <span id="p-count"></span></div></div></div>
+    <div class="row"><div class="col" style="font-size:17px;font-weight:600" id="t-saved">Saved Profiles</div>
+      <button class="outline" onclick="editProfile(null)">＋ <span id="t-add">Add Profile</span></button></div>
+    <div id="plist"></div>
+    <div class="card" id="details"></div>
+    <button class="primary" id="t-recordas" onclick="startWithProfile()">🎤 Record</button>
+    <button class="outline" style="margin-top:8px;width:100%" onclick="deleteActive()">🗑 <span id="t-del">Delete</span></button>
+  </div>
+
+  <!-- ADD / EDIT PROFILE -->
+  <div id="scr-edit" class="hidden">
+    <div class="topbar"><button class="back" onclick="show('scr-profiles')">←</button>
+      <div><h1 id="t-addedit">Add/Edit Voice Profile</h1><div class="sub">Vocometer</div></div></div>
+    <div class="card">
+      <div class="flabel" id="t-name">Profile Name</div>
+      <input class="field" id="e-name" placeholder="Profile 1">
+      <div class="row">
+        <div class="col"><div class="flabel" id="t-gender">Gender</div>
+          <div class="row" style="margin-top:6px">
+            <div class="chip sel" id="sex-M" onclick="setSex('M')">♂ Male</div>
+            <div class="chip" id="sex-F" onclick="setSex('F')">♀ Female</div></div></div>
+        <div class="col"><div class="flabel" id="t-age">Age</div>
+          <input class="field" id="e-age" type="number" value="34" style="margin-top:6px"></div>
+      </div>
+      <div class="flabel" id="t-tongue">Mother Tongue</div>
+      <div class="row" style="margin:6px 0 14px;flex-wrap:wrap">
+        <div class="chip sel" id="tg-en" onclick="setTongue('en')">English</div>
+        <div class="chip" id="tg-zh-CN" onclick="setTongue('zh-CN')">普通话</div>
+        <div class="chip" id="tg-zh-HK" onclick="setTongue('zh-HK')">廣東話</div>
+      </div>
+      <div class="row">
+        <div class="col"><div class="flabel" id="t-smoker">Smoker</div>
+          <div class="row" style="margin-top:6px">
+            <div class="chip sel" id="sm-never" onclick="setOpt('smoking','never')">No</div>
+            <div class="chip" id="sm-yes" onclick="setOpt('smoking','yes')">Yes</div></div></div>
+        <div class="col"><div class="flabel" id="t-alcohol">Alcohol use</div>
+          <div class="row" style="margin-top:6px">
+            <div class="chip sel" id="dr-never" onclick="setOpt('drinking','never')">Light</div>
+            <div class="chip" id="dr-yes" onclick="setOpt('drinking','regular')">Regular</div></div></div>
+      </div>
+      <div class="flabel" id="t-occ" style="margin-top:10px">Occupation (Vocal Load)</div>
+      <input class="field" id="e-occ" placeholder="Teacher / Educator">
+    </div>
+    <button class="primary" id="t-save" onclick="saveProfile()">Save →</button>
+  </div>
+
+  <!-- RECORD -->
+  <div id="scr-record" class="hidden">
+    <div class="topbar"><button class="back" onclick="show('scr-profiles')">←</button>
+      <button class="back" onclick="speak('guide_record')">🔊</button>
+      <div><h1 id="t-record">Record Your Voice</h1>
+        <div class="sub"><span id="r-name"></span> · <span id="t-task">Sustained /a/ (3s)</span></div></div>
+      <div style="margin-left:auto"><span class="pill green" id="r-db">48 kHz</span></div></div>
+
+    <div class="card">
+      <div class="row">
+        <div class="col"><span class="pill red" id="r-state" style="visibility:hidden">● Recording</span></div>
+        <div class="timer" id="r-timer">00.0 / 03.0 s</div>
+      </div>
+      <canvas class="wave" id="wave"></canvas>
+      <div class="row" style="font-size:11px;color:var(--muted)">
+        <span>0.0s</span><div class="col" style="text-align:center" id="t-hold">Hold steady /a/</div><span>3.0s</span></div>
+      <div class="meter"><div class="m-red"></div><div class="m-amber"></div><div class="m-green"></div><div class="m-amber"></div><div class="m-red"></div></div>
+      <div class="needle-wrap"><div class="needle" id="needle" style="left:0"></div></div>
+      <div class="hero" id="mic-btn" onclick="toggleRec()">🎤</div>
+      <div style="text-align:center;color:var(--muted);font-size:13px" id="t-tap">Tap the mic to start</div>
+    </div>
+    <div class="row" id="takes" style="margin:10px 0"></div>
+    <button class="primary" onclick="analyze()" id="t-analyze">〰 Analyze Record 1</button>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="scr-results" class="hidden">
+    <div class="topbar"><button class="back" onclick="show('scr-record')">←</button>
+      <div><h1 id="t-results">Your Voice Profile</h1><div class="sub" id="res-sub"></div></div></div>
+    <div class="card" id="verdict"></div>
+    <div class="card">
+      <div style="font-weight:600">Vocaligram (MDVP-Style)</div>
+      <canvas id="vocali" style="width:100%;height:320px;background:transparent"></canvas>
+      <div class="row" style="justify-content:center">
+        <span class="pill green">Within Norm</span>
+        <span class="pill red">Too Much (&gt;1.0x)</span>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-weight:600;margin-bottom:6px" id="t-params">All Parameters vs. Norms</div>
+      <div id="param-rows"></div>
+    </div>
+    <button class="primary" onclick="show('scr-record')" id="t-again">Record Again</button>
+    <div class="footer-note">Self-evaluation only — not a medical diagnosis. Provisional norms.</div>
+  </div>
+</div>
+
+<script src="norms.js"></script>
+<script>
+/* ============================== i18n ============================== */
+const T = {
+  en:{choose:"Choose Your Profile",saved:"Saved Profiles",add:"Add Profile",recordas:"Record as {n}",
+      addedit:"Add/Edit Voice Profile",name:"Profile Name",gender:"Gender",age:"Age",tongue:"Mother Tongue",
+      smoker:"Smoker",alcohol:"Alcohol use",occ:"Occupation (Vocal Load)",save:"Continue to Recording →",
+      record:"Record Your Voice",task:"Sustained /a/ (3s)",hold:"Hold steady /a/",tap:"Tap the mic to start",
+      analyze:"Analyze Record",results:"Your Voice Profile",params:"All Parameters vs. Norms",
+      again:"Record Again",ok:"Voice looks normal",watch:"Worth monitoring",alert:"Red flag",
+      rec:"Recording",tests:"tests",details:"Details",edit:"Edit",active:"Active",
+      sexage:"Sex / Age",del:"Delete",delq:"Delete this profile?"},
+  "zh-CN":{choose:"选择您的档案",saved:"已保存档案",add:"添加档案",recordas:"以 {n} 身份录音",
+      addedit:"添加／编辑声音档案",name:"档案名称",gender:"性别",age:"年龄",tongue:"母语",
+      smoker:"吸烟",alcohol:"饮酒情况",occ:"职业（用嗓负荷）",save:"继续录音 →",
+      record:"录制您的声音",task:"持续 /a/（3 秒）",hold:"平稳保持 /a/",tap:"点按麦克风开始",
+      analyze:"分析第",results:"您的嗓音概况",params:"全部参数与常模对比",
+      again:"重新录音",ok:"嗓音正常",watch:"值得关注",alert:"红色警示",
+      rec:"正在录制",tests:"次评估",details:"详情",edit:"编辑",active:"使用中",
+      sexage:"性别 / 年龄",del:"删除",delq:"删除此档案？"},
+  "zh-HK":{choose:"選擇您的檔案",saved:"已保存檔案",add:"添加檔案",recordas:"以 {n} 身份錄音",
+      addedit:"添加／編輯聲音檔案",name:"檔案名稱",gender:"性別",age:"年齡",tongue:"母語",
+      smoker:"吸煙",alcohol:"飲酒情況",occ:"職業（用嗓負荷）",save:"繼續錄音 →",
+      record:"錄製您的聲音",task:"持續 /a/（3 秒）",hold:"平穩保持 /a/",tap:"點按麥克風開始",
+      analyze:"分析第",results:"您的嗓音概況",params:"全部參數與常模對比",
+      again:"重新錄音",ok:"嗓音正常",watch:"值得關注",alert:"紅色警示",
+      rec:"正在錄製",tests:"次評估",details:"詳情",edit:"編輯",active:"使用中",
+      sexage:"性別 / 年齡",del:"刪除",delq:"刪除此檔案？"}
+};
+let lang = "en";
+function T_(k, n){ let s = T[lang][k] || T.en[k] || k; return n!=null ? s.replace("{n}", n) : s; }
+function applyI18n(){
+  const set=(id,k)=>{const e=document.getElementById(id); if(e) e.textContent=T_(k);};
+  set("t-choose","choose"); set("t-saved","saved"); set("t-add","add"); set("t-addedit","addedit");
+  set("t-name","name"); set("t-gender","gender"); set("t-age","age"); set("t-tongue","tongue");
+  set("t-smoker","smoker"); set("t-alcohol","alcohol"); set("t-occ","occ"); set("t-save","save");
+  set("t-record","record"); set("t-task","task"); set("t-hold","hold"); set("t-tap","tap");
+  set("t-results","results"); set("t-params","params"); set("t-again","again"); set("t-del","del");
+}
+function pickLang(l){ lang = l; document.documentElement.lang = l; applyI18n(); renderProfiles(); show("scr-profiles"); }
+function show(id){
+  for (const s of document.querySelectorAll(".phone > div")) s.classList.add("hidden");
+  document.getElementById(id).classList.remove("hidden");
+  if (id==="scr-profiles") speak("pick_profile_hint");
+  if (id==="scr-record")   speak("guide_record");
+}
+
+/* ============================== NARRATION (the app's clips) ============================== */
+let narr = null;
+// any click stops narration at once (app rule); a later speak() starts fresh
+document.addEventListener("click", function(){ if (narr){ narr.pause(); } }, true);
+function speak(name){
+  try{
+    if (narr) narr.pause();
+    const lc = lang==="zh-CN" ? "zh_cn" : lang==="zh-HK" ? "zh_hk" : "en";
+    narr = new Audio("audio/" + name + "_" + lc + ".m4a");
+    narr.play().catch(()=>{});
+  }catch(e){}
+}
+
+/* ============================== PROFILE STORE ============================== */
+let profiles = JSON.parse(localStorage.getItem("vocometer_profiles") || "[]");
+let history  = JSON.parse(localStorage.getItem("vocometer_history") || "[]");
+let activeId = localStorage.getItem("vocometer_active") || "";
+let editingId = null, sex = "M", tongue = "en", smoking = "never", drinking = "never";
+function persist(){
+  localStorage.setItem("vocometer_profiles", JSON.stringify(profiles));
+  localStorage.setItem("vocometer_history", JSON.stringify(history));
+  localStorage.setItem("vocometer_active", activeId);
+}
+function testCount(id){ return history.filter(h => h.profileId === id).length; }
+function initials(n){ return (n||"?").trim().split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase(); }
+function renderProfiles(){
+  if (profiles.length && !profiles.find(p=>p.id===activeId)) activeId = profiles[0].id;
+  const np = profiles.length + (lang==="en" ? " local profile"+(profiles.length===1?"":"s")
+            : lang==="zh-CN" ? " 个本地档案" : " 個本地檔案");
+  document.getElementById("p-count").textContent = np;
+  document.getElementById("plist").innerHTML = profiles.map(p => `
+    <div class="pcard ${p.id===activeId?'active':''}" onclick="activeId='${p.id}';persist();renderProfiles()">
+      <div class="avatar">${initials(p.name)}</div>
+      <div class="col">
+        <div class="row"><b>${p.name}</b>${p.id===activeId?`<span class="pill green" style="margin-left:8px">${T_("active")}</span>`:""}</div>
+        <div style="color:var(--muted);font-size:13px">
+          ${p.sex==="M"?"Male":"Female"}, ${p.age} · ${p.tongue} · ${testCount(p.id)} ${T_("tests")}</div>
+      </div>
+      ${p.id===activeId?"✓":"›"}
+    </div>`).join("");
+  const p = profiles.find(x=>x.id===activeId);
+  document.getElementById("details").innerHTML = p ? `
+    <div class="row"><b>${p.name} · ${T_("details")}</b>
+      <button class="outline" style="margin-left:auto" onclick="editProfile('${p.id}')">✎ ${T_("edit")}</button></div>
+    <div class="row" style="margin-top:10px">
+      <div class="col"><div class="flabel">${T_("sexage")}</div>${p.sex==="M"?"Male":"Female"} · ${p.age}</div>
+      <div class="col"><div class="flabel">${T_("tongue")}</div>${p.tongue}</div></div>
+    <div class="row" style="margin-top:8px">
+      <div class="col"><div class="flabel">${T_("smoker")} / ${T_("alcohol")}</div>${p.smoking} · ${p.drinking}</div>
+      <div class="col"><div class="flabel">${T_("occ")}</div>${p.occ||"—"}</div></div>` : "";
+  const btn = document.getElementById("t-recordas");
+  btn.textContent = p ? "🎤 " + T_("recordas", p.name) : "🎤 " + T_("add");
+  btn.onclick = p ? startWithProfile : function(){ editProfile(null); };
+}
+function editProfile(id){
+  editingId = id;
+  const p = profiles.find(x=>x.id===id);
+  document.getElementById("e-name").value = p? p.name : "";
+  document.getElementById("e-age").value = p? p.age : 34;
+  document.getElementById("e-occ").value = p? (p.occ||"") : "";
+  setSex(p? p.sex : "M"); setTongue(p? p.tongue : "en");
+  setOpt("smoking", p? p.smoking : "never"); setOpt("drinking", p? p.drinking : "never");
+  show("scr-edit");
+}
+function setSex(s){ sex=s; for (const v of ["M","F"]) document.getElementById("sex-"+v).classList.toggle("sel", v===s); }
+function setTongue(t){ tongue=t; for (const v of ["en","zh-CN","zh-HK"]) document.getElementById("tg-"+v).classList.toggle("sel", v===t); }
+function setOpt(k, v){
+  if (k==="smoking"){ smoking=v; document.getElementById("sm-never").classList.toggle("sel",v==="never");
+    document.getElementById("sm-yes").classList.toggle("sel",v==="yes"); }
+  else { drinking=v; document.getElementById("dr-never").classList.toggle("sel",v==="never");
+    document.getElementById("dr-yes").classList.toggle("sel",v==="regular"); }
+}
+function saveProfile(){
+  const name = document.getElementById("e-name").value.trim() || "Profile 1";
+  const data = {name, sex, age:+document.getElementById("e-age").value||0, tongue, smoking, drinking,
+                occ:document.getElementById("e-occ").value.trim(), createdAt:Date.now()};
+  if (editingId){ Object.assign(profiles.find(p=>p.id===editingId), data); }
+  else { const id = "p-"+Math.random().toString(36).slice(2,8); profiles.push(Object.assign({id}, data)); activeId = id; }
+  persist(); renderProfiles(); startWithProfile();
+}
+function deleteActive(){
+  const p = profiles.find(x=>x.id===activeId); if (!p) return;
+  if (!confirm(T_("delq"))) return;
+  profiles = profiles.filter(x=>x.id!==activeId);
+  history = history.filter(h=>h.profileId!==activeId);
+  activeId = profiles[0]? profiles[0].id : "";
+  persist(); renderProfiles();
+}
+function startWithProfile(){
+  const p = profiles.find(x=>x.id===activeId); if (!p){ editProfile(null); return; }
+  document.getElementById("r-name").textContent = p.name;
+  sex = p.sex;
+  show("scr-record");
+}
+
+/* ============================== AUDIO CAPTURE ============================== */
+let ac=null, analyser=null, stream=null, recording=false, chunks=[], recStart=0, rafId=0;
+let takes = [], selected = -1;
+const waveCv = document.getElementById("wave"), wctx = waveCv.getContext("2d");
+async function initAudio(){
+  if (ac) return;
+  stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+  ac = new (window.AudioContext||window.webkitAudioContext)({sampleRate:48000});
+  analyser = ac.createAnalyser(); analyser.fftSize = 2048;
+  ac.createMediaStreamSource(stream).connect(analyser);
+}
+function toggleRec(){ recording ? stopRec() : startRec(); }
+async function startRec(){
+  await initAudio();
+  chunks = []; recording = true; recStart = performance.now();
+  document.getElementById("r-state").style.visibility = "visible";
+  document.getElementById("mic-btn").textContent = "■";
+  const src = ac.createMediaStreamSource(stream);
+  const proc = ac.createScriptProcessor(4096, 1, 1);
+  proc.onaudioprocess = e => { if (recording) chunks.push(new Float32Array(e.inputBuffer.getChannelData(0))); };
+  src.connect(proc); proc.connect(ac.destination);
+  window._proc = proc; window._src = src;
+  tick();
+}
+function stopRec(){
+  recording = false;
+  document.getElementById("r-state").style.visibility = "hidden";
+  document.getElementById("mic-btn").textContent = "🎤";
+  cancelAnimationFrame(rafId);
+  try { window._proc.disconnect(); window._src.disconnect(); } catch(e){}
+  const total = chunks.reduce((n,c)=>n+c.length,0);
+  const pcm = new Float32Array(total); let o=0;
+  for (const c of chunks){ pcm.set(c,o); o+=c.length; }
+  takes.push(pcm); selected = takes.length-1;
+  renderTakes();
+}
+function renderTakes(){
+  document.getElementById("takes").innerHTML = takes.map((_,i)=>
+    `<div class="chip ${i===selected?'sel':''}" onclick="selected=${i};renderTakes()">Record ${i+1}</div>`).join("");
+  document.getElementById("t-analyze").textContent = "〰 " + T_("analyze") + " " + (selected+1);
+}
+function tick(){
+  if (!recording) return;
+  const data = new Uint8Array(analyser.fftSize); analyser.getByteTimeDomainData(data);
+  let sum=0; for (let i=0;i<data.length;i++){ const v=(data[i]-128)/128; sum+=v*v; }
+  const rms = Math.sqrt(sum/data.length);
+  document.getElementById("needle").style.left = Math.min(1,Math.sqrt(rms))*(document.querySelector(".meter").offsetWidth-10)+"px";
+  const el = (performance.now()-recStart)/1000;
+  document.getElementById("r-timer").textContent = String(Math.min(el,3).toFixed(1)).padStart(4,"0") + " / 03.0 s";
+  wctx.clearRect(0,0,waveCv.width,waveCv.height);
+  wctx.strokeStyle = "#00288E"; wctx.beginPath();
+  for (let i=0;i<data.length;i++){ const x=i/data.length*waveCv.width, y=(data[i]/255)*waveCv.height;
+    if (i) wctx.lineTo(x,y); else wctx.moveTo(x,y); }
+  wctx.stroke();
+  if (el >= 3) { stopRec(); return; }
+  rafId = requestAnimationFrame(tick);
+}
+
+/* ============================== DSP (extended MDVP family) ============================== */
+function frameF0(pcm, fs){
+  const fl = Math.floor(0.025*fs), hop = Math.floor(0.010*fs);
+  const tauMax = Math.floor(fs/60), tauMin = Math.floor(fs/400);
+  const track = [];
+  for (let f=0; (f+1)*hop+fl<=pcm.length; f++){
+    const off = f*hop, d = new Float32Array(tauMax+1);
+    for (let tau=tauMin; tau<=tauMax; tau++){
+      let s=0; for (let j=0;j<fl/2;j++){ const dd=pcm[off+j]-pcm[off+j+tau]; s+=dd*dd; }
+      d[tau]=s;
+    }
+    let running=0, cm=new Float32Array(tauMax+1), tau=-1;
+    for (let t=tauMin;t<=tauMax;t++){
+      running+=d[t]; cm[t]=running? d[t]*(t-tauMin+1)/running : 1;
+      if (tau<0 && cm[t]<0.15){ tau=t; while (tau+1<=tauMax && cm[tau+1]<cm[tau]) tau++; }
+    }
+    track.push(tau>0 ? fs/tau : 0);
+  }
+  return track;
+}
+function cycleMarks(pcm, fs, f0){
+  const marks = []; let i = 0; const cur = f0 || 120;
+  while (i < pcm.length-1){
+    const T = Math.round(fs/Math.max(cur,40));
+    let mx=-1e9, mn=1e9, cross=-1;
+    for (let j=i;j<Math.min(i+T,pcm.length);j++){
+      if (pcm[j]>0 && pcm[j-1]<=0 && cross<0) cross=j;
+      if (pcm[j]>mx) mx=pcm[j];
+      if (pcm[j]<mn) mn=pcm[j];
+    }
+    if (cross>i && cross<i+T) marks.push({t:cross, amp:mx-mn});
+    i += T;
+  }
+  const per=[], amp=[];
+  for (let k=1;k<marks.length;k++){ per.push(marks[k].t-marks[k-1].t); amp.push(marks[k].amp); }
+  return {per, amp};
+}
+function stat(a){ const m=a.reduce((x,y)=>x+y,0)/a.length;
+  const v=a.reduce((x,y)=>x+(y-m)*(y-m),0)/a.length; return {mean:m, sd:Math.sqrt(v)}; }
+function rap(a,n){
+  const h=Math.floor(n/2); let s=0,c=0;
+  for (let k=h;k<a.length-h;k++){ let loc=0; for (let j=-h;j<=h;j++) loc+=a[k+j]; loc/=n;
+    s+=Math.abs(a[k]-loc); c++; }
+  return c? s/c/(stat(a).mean||1)*100 : 0;
+}
+function cepstralFrames(pcm, fs){
+  const fl=Math.floor(0.04*fs), hop=fl/2, win=new Float32Array(fl);
+  for (let i=0;i<fl;i++) win[i]=0.5-0.5*Math.cos(2*Math.PI*i/fl);
+  const qMin=Math.floor(0.002*fs), qMax=Math.floor(0.016*fs), cpps=[], nr=[];
+  for (let f=0; (f+1)*hop+fl<=pcm.length && f<80; f++){
+    const seg=new Float64Array(fl); let energy=0;
+    for (let i=0;i<fl;i++){ seg[i]=pcm[f*hop+i]*win[i]; energy+=seg[i]*seg[i]; }
+    if (energy/fl < 1e-6) continue;
+    const N=512, mag=new Float64Array(N/2);
+    for (let k=1;k<N/2;k++){
+      let re=0,im=0; const step=Math.max(1,Math.floor(fl/N));
+      for (let i=0;i<fl;i+=step){ re+=seg[i]*Math.cos(2*Math.PI*k*i/fl); im-=seg[i]*Math.sin(2*Math.PI*k*i/fl); }
+      mag[k]=Math.log(re*re+im*im+1e-12);
+    }
+    const cep=new Float64Array(qMax+1);
+    for (let q=qMin;q<=qMax;q++){ let s=0; for (let k=1;k<N/2;k++) s+=mag[k]*Math.cos(2*Math.PI*k*q/fl); cep[q]=s; }
+    let sx=0,sy=0,sxx=0,sxy=0,n=0;
+    for (let q=qMin;q<=qMax;q++){ sx+=q; sy+=cep[q]; sxx+=q*q; sxy+=q*cep[q]; n++; }
+    const slope=(n*sxy-sx*sy)/(n*sxx-sx*sx), inter=(sy-slope*sx)/n;
+    let peak=-1e9; for (let q=qMin;q<=qMax;q++) peak=Math.max(peak,cep[q]-(slope*q+inter));
+    cpps.push(peak*20/Math.LN10);
+    let harm=0, total=0, above=0, below=0;
+    for (let k=2;k<N/2;k++){ const e=Math.exp(mag[k]); total+=e;
+      if (k%2===0) harm+=e; if (k>40) above+=e; else below+=e; }
+    nr.push({nhr:(total-harm)/Math.max(harm,1e-12),
+             spi:Math.log10(Math.max(below,1e-12)/Math.max(above,1e-12))*10,
+             vti:above/Math.max(total,1e-12)});
+  }
+  cpps.sort((a,b)=>a-b);
+  const med = arr => arr.length? arr[Math.floor(arr.length/2)] : 0;
+  return {cpp: med(cpps), cppsd: cpps.length? stat(cpps).sd : 0,
+          nhr: med(nr.map(x=>x.nhr).sort((a,b)=>a-b)),
+          spi: med(nr.map(x=>x.spi).sort((a,b)=>a-b)),
+          vti: med(nr.map(x=>x.vti).sort((a,b)=>a-b))};
+}
+function analyzeOne(pcm){
+  const fs = ac? ac.sampleRate : 48000;
+  const track = frameF0(pcm, fs).filter(x=>x>0).sort((a,b)=>a-b);
+  const Fo = track.length? track[Math.floor(track.length/2)] : 0;
+  const Fhi = track.length? track[Math.floor(track.length*0.95)] : 0;
+  const Flo = track.length? track[Math.floor(track.length*0.05)] : 0;
+  const tstat = track.length? stat(track) : {mean:0,sd:0};
+  const m = cycleMarks(pcm, fs, Fo);
+  const per = m.per, amp = m.amp;
+  const pstat = per.length? stat(per) : {mean:1,sd:0};
+  const astat = amp.length? stat(amp) : {mean:1,sd:0};
+  const c = cepstralFrames(pcm, fs);
+  const meanAbs = a => a.length>1? a.slice(1).map((v,i)=>Math.abs(v-a[i])).reduce((x,y)=>x+y,0)/(a.length-1) : 0;
+  const medAmp = amp.length? amp.slice().sort((a,b)=>a-b)[Math.floor(amp.length/2)] : 0;
+  const dips = amp.filter(a=>a < 0.5*medAmp).length;
+  const diffsP = per.slice(1).map((v,i)=>v-per[i]);
+  const diffsA = amp.slice(1).map((v,i)=>v-amp[i]);
+  return {
+    Fo, Fhi, Flo,
+    To: Fo? 1000/Fo : 0,
+    STD: tstat.sd,
+    PFR: (Fhi&&Flo)? 12*Math.log2(Fhi/Flo) : 0,
+    vFo: tstat.mean? tstat.sd/tstat.mean*100 : 0,
+    Jita: per.length>1? meanAbs(per)/fs*1e6 : 0,
+    Jitt: per.length>1? meanAbs(per)/(pstat.mean||1)*100 : 0,
+    RAP: rap(per,3), PPQ: rap(per,5), sPPQ: rap(per,5),
+    ShdB: amp.length>1? 20*Math.log10(1+meanAbs(amp)/(astat.mean||1)) : 0,
+    Shim: amp.length>1? meanAbs(amp)/(astat.mean||1)*100 : 0,
+    APQ: rap(amp,11), sAPQ: rap(amp,5),
+    vAm: astat.mean? astat.sd/astat.mean*100 : 0,
+    NHR: c.nhr, VTI: c.vti, SPI: c.spi,
+    NNE: 20*Math.log10(Math.max(c.nhr,1e-6)),
+    DVB: per.length? dips/per.length*100 : 0, NVB: dips,
+    DSH: 0, NSH: 0,
+    FTRI: diffsP.length? stat(diffsP).sd/(pstat.mean||1)*100 : 0,
+    ATRI: diffsA.length? stat(diffsA).sd/(astat.mean||1)*100 : 0,
+    CPP: c.cpp, CPPsd: c.cppsd
+  };
+}
+
+/* ============================== ZONES & RESULTS ============================== */
+const UNITS = {Fo:"Hz",Fhi:"Hz",Flo:"Hz",To:"ms",STD:"Hz",PFR:"st",vFo:"%",Jita:"us",Jitt:"%",
+  RAP:"%",PPQ:"%",sPPQ:"%",ShdB:"dB",Shim:"%",APQ:"%",sAPQ:"%",vAm:"%",NHR:"",VTI:"",SPI:"",
+  NNE:"dB",DVB:"%",NVB:"",DSH:"%",NSH:"%",FTRI:"%",ATRI:"%",CPP:"dB",CPPsd:"dB"};
+function bounds(n){
+  const lo = n.lo || ((n.mean!=null && n.sd)? n.mean-2*n.sd : 0);
+  const hi = n.hi || ((n.mean!=null && n.sd)? n.mean+2*n.sd : 1e9);
+  return [lo, hi];
+}
+function zone(sym, v){
+  const n = (NORMS[sex]||{})[sym]; if (!n) return "green";
+  if (n.two){ const b=bounds(n); return (v>=b[0] && v<=b[1])? "green" : "red"; }
+  if (n.high){
+    if (n.sd && n.mean!=null) return v>=n.mean-n.sd? "green" : (v>=n.thr? "amber":"red");
+    return v>=(n.thr!=null?n.thr:n.mean)? "green":"red";
+  }
+  if (n.sd && n.mean!=null) return v<=n.mean+n.sd? "green" : (v<=n.thr? "amber":"red");
+  return v<=(n.thr!=null?n.thr:n.mean)? "green":"red";
+}
+function analyze(){
+  if (selected<0) return;
+  const p = analyzeOne(takes[selected]);
+  let red=0, amber=0;
+  document.getElementById("param-rows").innerHTML = Object.keys(UNITS).map(sym=>{
+    const v = p[sym]||0, z = zone(sym,v);
+    if (z==="red") red++; if (z==="amber") amber++;
+    const dp = Math.abs(v)>=100?1:2;
+    const label = z==="green"?"Within Norm":(z==="amber"?"Borderline":"Outside");
+    return `<div class="param"><span>${sym}${UNITS[sym]?" ("+UNITS[sym]+")":""}</span>
+      <span><b>${v.toFixed(dp)}</b> <span class="z z-${z}">${label}</span></span></div>`;
+  }).join("");
+  const level = red>=2? "alert" : (red+amber>0? "watch":"ok");
+  document.getElementById("verdict").innerHTML =
+    `<span class="pill ${level==='ok'?'green':level==='watch'?'amber':'red'}">${T_(level)}</span>
+     <div style="margin-top:8px;font-size:13px;color:var(--muted)">
+       ${red+amber} parameter(s) outside the green zone. Provisional norms — screening only.</div>`;
+  const prof = profiles.find(x=>x.id===activeId);
+  document.getElementById("res-sub").textContent =
+    (prof? prof.name : "Profile") + " · " + (sex==="M"?"Male":"Female") + " · " + new Date().toLocaleString();
+  if (prof){ history.push({profileId:prof.id, ts:Date.now(), params:p}); persist(); }
+  drawVocaligram(p);
+  show("scr-results");
+  speak("flag_" + level);
+}
+
+/* ============================== VOCALIGRAM (faithful port of the app's Vocaligram.kt) ============================== */
+const AXES = ["Jita","Jitt","RAP","PPQ","sPPQ","vFo",
+              "ShdB","Shim","APQ","sAPQ","vAm",
+              "NHR","VTI","SPI",
+              "FTRI","ATRI",
+              "DSH","DUV","NSH","NUV",
+              "DVB","NVB"];   // 22 axes in the 6 MDVP areas, clockwise from top
+function drawVocaligram(p){
+  const cv = document.getElementById("vocali"), ctx = cv.getContext("2d");
+  const W = cv.width = 880, H = cv.height = 880, cx = W/2, cy = H/2;
+  const rCanvas = Math.min(cx,cy)*0.99;
+  const scale = 0.56*rCanvas;          // norm limit (1.0) at 0.56 R
+  const maxR = 1.6*scale;              // value 1.6 -> ~0.90 R
+  const rInner = 0.14*rCanvas;
+  const leaderA = 0.78*rCanvas, leaderB = 0.85*rCanvas, labelR = 0.91*rCanvas;
+  const step = 2*Math.PI/AXES.length;
+  const ang = i => -Math.PI/2 + i*step;
+
+  ctx.clearRect(0,0,W,H);
+  // white field + green safe disc
+  ctx.beginPath(); ctx.arc(cx,cy,maxR,0,2*Math.PI); ctx.fillStyle="#FBF8FF"; ctx.fill();
+  ctx.beginPath(); ctx.arc(cx,cy,scale,0,2*Math.PI); ctx.fillStyle="rgba(220,252,231,0.75)"; ctx.fill();
+  // spokes
+  ctx.strokeStyle="#D5DAE0"; ctx.lineWidth=1.2;
+  for (let i=0;i<AXES.length;i++){ const a=ang(i); ctx.beginPath();
+    ctx.moveTo(cx+rInner*Math.cos(a), cy+rInner*Math.sin(a));
+    ctx.lineTo(cx+maxR*Math.cos(a), cy+maxR*Math.sin(a)); ctx.stroke(); }
+  // dashed threshold ring
+  ctx.setLineDash([10,7]); ctx.beginPath(); ctx.arc(cx,cy,scale,0,2*Math.PI);
+  ctx.strokeStyle="#334155"; ctx.lineWidth=2.5; ctx.stroke(); ctx.setLineDash([]);
+
+  // one WEDGE per parameter (annular sector, exactly like the app)
+  for (let i=0;i<AXES.length;i++){
+    const sym = AXES[i], v = p[sym];
+    if (v==null) continue;
+    const n = (NORMS[sex]||{})[sym] || {};
+    const thr = n.thr || 0;
+    if (thr <= 0) continue;
+    const rNorm = v/thr, exceeds = rNorm > 1.0;
+    const r = Math.min(Math.max(rNorm,0.05), 1.6)*scale;
+    const a0 = ang(i)-step/2, a1 = ang(i)+step/2, seg = 8;
+    ctx.beginPath();
+    for (let k=0;k<=seg;k++){ const a=a0+(a1-a0)*k/seg;
+      const x=cx+r*Math.cos(a), y=cy+r*Math.sin(a);
+      if (k) ctx.lineTo(x,y); else ctx.moveTo(x,y); }
+    for (let k=seg;k>=0;k--){ const a=a0+(a1-a0)*k/seg;
+      ctx.lineTo(cx+rInner*Math.cos(a), cy+rInner*Math.sin(a)); }
+    ctx.closePath();
+    ctx.fillStyle = exceeds? "rgba(225,29,72,0.55)" : "rgba(52,211,153,0.55)";
+    ctx.fill();
+    ctx.strokeStyle = exceeds? "#881337" : "#1E40AF";
+    ctx.lineWidth = 2; ctx.stroke();
+  }
+
+  // leader lines + labels (MDVP output style)
+  ctx.font = "bold 24px sans-serif"; ctx.fillStyle = "#1E293B";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for (let i=0;i<AXES.length;i++){
+    const a = ang(i);
+    ctx.beginPath();
+    ctx.moveTo(cx+leaderA*Math.cos(a), cy+leaderA*Math.sin(a));
+    ctx.lineTo(cx+leaderB*Math.cos(a), cy+leaderB*Math.sin(a));
+    ctx.strokeStyle="#444653"; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillText(AXES[i], cx+labelR*Math.cos(a), cy+labelR*Math.sin(a));
+  }
+}
+
+applyI18n();
+</script>
+</body>
+</html>
