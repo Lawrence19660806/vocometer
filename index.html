@@ -134,10 +134,10 @@
 
     <!-- passage card (CPP task) -->
     <div class="card" id="passage-card" style="display:none">
-      <div class="row"><div class="col" style="font-weight:600">The North Wind and the Sun</div>
+      <div class="row"><div class="col" style="font-weight:600" id="passage-title">The North Wind and the Sun</div>
         <button class="outline" onclick="speak('sentence_audio')" id="t-listen">🎧 Listen</button></div>
       <div style="border:1px solid var(--border);border-radius:12px;background:var(--bg);padding:14px;margin:10px 0;font-size:15px;line-height:1.6">
-        “The North Wind and the Sun were disputing which was the stronger, when a traveler came along wrapped in a warm cloak. They agreed that the one who first succeeded in making the traveler take his cloak off should be considered stronger than the other.”
+        “<span id="passage-text"></span>”
       </div>
       <div class="row" style="font-size:13px"><span style="color:var(--green)" id="t-goodlevel">Good speaking level</span>
         <div class="col"></div><b id="p-count-timer" style="font-family:ui-monospace,Menlo,monospace;color:var(--primary)">0 / 25 s</b></div>
@@ -216,7 +216,7 @@
 <script>
 /* ============================== i18n ============================== */
 const T = {
-  en:{choose:"Choose Your Profile",saved:"Saved Profiles",add:"Add Profile",recordas:"Record as {n}",
+  en:{passage:"The North Wind and the Sun were disputing which was the stronger, when a traveler came along wrapped in a warm cloak. They agreed that the one who first succeeded in making the traveler take off his cloak should be considered stronger than the other.", passageTitle:"The North Wind and the Sun", choose:"Choose Your Profile",saved:"Saved Profiles",add:"Add Profile",recordas:"Record as {n}",
       addedit:"Add/Edit Voice Profile",name:"Profile Name",gender:"Gender",age:"Age",tongue:"Mother Tongue",
       smoker:"Smoker",alcohol:"Alcohol use",occ:"Occupation (Vocal Load)",save:"Continue to Recording →",
       record:"Record Your Voice",task:"Sustained /a/ (3s)",hold:"Hold steady /a/",tap:"Tap the mic to start",
@@ -224,7 +224,7 @@ const T = {
       again:"Record Again",ok:"Voice looks normal",watch:"Worth monitoring",alert:"Red flag",
       rec:"Recording",tests:"tests",details:"Details",edit:"Edit",active:"Active",
       sexage:"Sex / Age",del:"Delete",delq:"Delete this profile?"},
-  "zh-CN":{choose:"选择您的档案",saved:"已保存档案",add:"添加档案",recordas:"以 {n} 身份录音",
+  "zh-CN":{passage:"北风和太阳争论谁更强壮。这时，有一位行人走过，身上穿着暖和的斗篷。它们商定，谁能让行人脱下斗篷，谁就被认为比另一个更强壮。", passageTitle:"北风和太阳", choose:"选择您的档案",saved:"已保存档案",add:"添加档案",recordas:"以 {n} 身份录音",
       addedit:"添加／编辑声音档案",name:"档案名称",gender:"性别",age:"年龄",tongue:"母语",
       smoker:"吸烟",alcohol:"饮酒情况",occ:"职业（用嗓负荷）",save:"继续录音 →",
       record:"录制您的声音",task:"持续 /a/（3 秒）",hold:"平稳保持 /a/",tap:"点按麦克风开始",
@@ -232,7 +232,7 @@ const T = {
       again:"重新录音",ok:"嗓音正常",watch:"值得关注",alert:"红色警示",
       rec:"正在录制",tests:"次评估",details:"详情",edit:"编辑",active:"使用中",
       sexage:"性别 / 年龄",del:"删除",delq:"删除此档案？"},
-  "zh-HK":{choose:"選擇您的檔案",saved:"已保存檔案",add:"添加檔案",recordas:"以 {n} 身份錄音",
+  "zh-HK":{passage:"北風和太陽爭論誰更強壯。這時，有一位行人走過，身上穿著暖和的斗篷。它們商定，誰能讓行人脫下斗篷，誰就被認為比另一個更強壯。", passageTitle:"北風和太陽", choose:"選擇您的檔案",saved:"已保存檔案",add:"添加檔案",recordas:"以 {n} 身份錄音",
       addedit:"添加／編輯聲音檔案",name:"檔案名稱",gender:"性別",age:"年齡",tongue:"母語",
       smoker:"吸煙",alcohol:"飲酒情況",occ:"職業（用嗓負荷）",save:"繼續錄音 →",
       record:"錄製您的聲音",task:"持續 /a/（3 秒）",hold:"平穩保持 /a/",tap:"點按麥克風開始",
@@ -250,6 +250,8 @@ function applyI18n(){
   set("t-smoker","smoker"); set("t-alcohol","alcohol"); set("t-occ","occ"); set("t-save","save");
   set("t-record","record"); set("t-task","task"); set("t-hold","hold"); set("t-tap","tap");
   set("t-results","results"); set("t-params","params"); set("t-again","again"); set("t-del","del");
+  const pt=document.getElementById("passage-text"); if(pt) pt.textContent=T_("passage");
+  const ph=document.getElementById("passage-title"); if(ph) ph.textContent=T_("passageTitle");
 }
 function pickLang(l){ lang = l; document.documentElement.lang = l; applyI18n(); renderProfiles(); show("scr-profiles"); }
 function show(id){
