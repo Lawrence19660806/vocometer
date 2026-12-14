@@ -71,6 +71,7 @@
   <div id="scr-profiles" class="hidden">
     <div class="topbar"><button class="back" onclick="show('scr-lang')">←</button>
       <button class="back" onclick="speak('pick_profile_hint')">🔊</button>
+      <button class="back" onclick="renderHistory();show('scr-history')">🕘</button>
       <div><h1 id="t-choose">Choose Your Profile</h1><div class="sub">Vocometer · <span id="p-count"></span></div></div></div>
     <div class="row"><div class="col" style="font-size:17px;font-weight:600" id="t-saved">Saved Profiles</div>
       <button class="outline" onclick="editProfile(null)">＋ <span id="t-add">Add Profile</span></button></div>
@@ -125,6 +126,23 @@
         <div class="sub"><span id="r-name"></span> · <span id="t-task">Sustained /a/ (3s)</span></div></div>
       <div style="margin-left:auto"><span class="pill green" id="r-db">48 kHz</span></div></div>
 
+    <!-- task tabs (stitch 3a/3b) -->
+    <div class="row" style="margin:6px 0 10px">
+      <div class="chip sel" style="flex:1;text-align:center" id="tab-vowel" onclick="setTask('vowel')">Sustained /a/ (3s)</div>
+      <div class="chip" style="flex:1;text-align:center" id="tab-passage" onclick="setTask('passage')">Passage CPP (25s)</div>
+    </div>
+
+    <!-- passage card (CPP task) -->
+    <div class="card" id="passage-card" style="display:none">
+      <div class="row"><div class="col" style="font-weight:600">The North Wind and the Sun</div>
+        <button class="outline" onclick="speak('sentence_audio')" id="t-listen">🎧 Listen</button></div>
+      <div style="border:1px solid var(--border);border-radius:12px;background:var(--bg);padding:14px;margin:10px 0;font-size:15px;line-height:1.6">
+        “The North Wind and the Sun were disputing which was the stronger, when a traveler came along wrapped in a warm cloak. They agreed that the one who first succeeded in making the traveler take his cloak off should be considered stronger than the other.”
+      </div>
+      <div class="row" style="font-size:13px"><span style="color:var(--green)" id="t-goodlevel">Good speaking level</span>
+        <div class="col"></div><b id="p-count-timer" style="font-family:ui-monospace,Menlo,monospace;color:var(--primary)">0 / 25 s</b></div>
+    </div>
+
     <div class="card">
       <div class="row">
         <div class="col"><span class="pill red" id="r-state" style="visibility:hidden">● Recording</span></div>
@@ -147,7 +165,17 @@
     <div class="topbar"><button class="back" onclick="show('scr-record')">←</button>
       <div><h1 id="t-results">Your Voice Profile</h1><div class="sub" id="res-sub"></div></div></div>
     <div class="card" id="verdict"></div>
-    <div class="card">
+
+    <!-- CPP-focused card (passage task, like the app's CppResultsScreen) -->
+    <div class="card" id="card-cpp" style="display:none;text-align:center">
+      <div style="color:var(--muted);font-size:14px">CPP — connected speech</div>
+      <div style="font-family:ui-monospace,Menlo,monospace;font-size:52px;color:var(--primary)" id="cpp-value">—</div>
+      <div style="color:var(--muted);font-size:12px">dB</div>
+      <div style="margin:10px 0"><span class="pill green" id="cpp-zone">Within Norm</span></div>
+      <div style="color:var(--muted);font-size:12px" id="cppsd-line"></div>
+    </div>
+
+    <div class="card" id="card-vocali">
       <div style="font-weight:600">Vocaligram (MDVP-Style)</div>
       <canvas id="vocali" style="width:100%;height:320px;background:transparent"></canvas>
       <div class="row" style="justify-content:center">
@@ -155,11 +183,31 @@
         <span class="pill red">Too Much (&gt;1.0x)</span>
       </div>
     </div>
-    <div class="card">
+    <div class="card" id="card-params">
       <div style="font-weight:600;margin-bottom:6px" id="t-params">All Parameters vs. Norms</div>
       <div id="param-rows"></div>
     </div>
-    <button class="primary" onclick="show('scr-record')" id="t-again">Record Again</button>
+    <button class="primary" onclick="show('scr-report')" id="t-genreport">Generate Report</button>
+    <button class="outline" style="width:100%;margin-top:8px" onclick="show('scr-record')" id="t-again">Record Again</button>
+    <div class="footer-note">Self-evaluation only — not a medical diagnosis. Provisional norms.</div>
+  </div>
+
+  <!-- HISTORY -->
+  <div id="scr-history" class="hidden">
+    <div class="topbar"><button class="back" onclick="show('scr-profiles')">←</button>
+      <div><h1 id="t-history">History</h1><div class="sub" id="h-sub"></div></div></div>
+    <div id="hlist"></div>
+    <div class="footer-note">Self-evaluation only — not a medical diagnosis.</div>
+  </div>
+
+  <!-- REPORT: send to ENT / speech therapist or save a copy (app parity) -->
+  <div id="scr-report" class="hidden">
+    <div class="topbar"><button class="back" onclick="show('scr-results')">←</button>
+      <div><h1 id="t-report">Acoustic Report</h1><div class="sub" id="rep-sub"></div></div></div>
+    <div class="card" style="white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;font-size:12px" id="report-body"></div>
+    <button class="primary" onclick="sendReport()" id="t-send">🩺 Send to ENT / Speech Therapist</button>
+    <button class="outline" style="width:100%;margin-top:8px" onclick="saveReport()" id="t-savecopy">💾 Save a Copy</button>
+    <button class="outline" style="width:100%;margin-top:8px" onclick="show('scr-record')" id="t-again2">Record Again</button>
     <div class="footer-note">Self-evaluation only — not a medical diagnosis. Provisional norms.</div>
   </div>
 </div>
@@ -205,10 +253,12 @@ function applyI18n(){
 }
 function pickLang(l){ lang = l; document.documentElement.lang = l; applyI18n(); renderProfiles(); show("scr-profiles"); }
 function show(id){
+  if (narr){ narr.pause(); }   // every page change stops the narrative (user)
   for (const s of document.querySelectorAll(".phone > div")) s.classList.add("hidden");
   document.getElementById(id).classList.remove("hidden");
   if (id==="scr-profiles") speak("pick_profile_hint");
   if (id==="scr-record")   speak("guide_record");
+  if (id==="scr-report")   buildReport();
 }
 
 /* ============================== NARRATION (the app's clips) ============================== */
@@ -308,7 +358,7 @@ function startWithProfile(){
 
 /* ============================== AUDIO CAPTURE ============================== */
 let ac=null, analyser=null, stream=null, recording=false, chunks=[], recStart=0, rafId=0;
-let takes = [], selected = -1;
+let takes = [], selected = -1, task = "vowel", lastParams = null;
 const waveCv = document.getElementById("wave"), wctx = waveCv.getContext("2d");
 async function initAudio(){
   if (ac) return;
@@ -354,13 +404,16 @@ function tick(){
   const rms = Math.sqrt(sum/data.length);
   document.getElementById("needle").style.left = Math.min(1,Math.sqrt(rms))*(document.querySelector(".meter").offsetWidth-10)+"px";
   const el = (performance.now()-recStart)/1000;
-  document.getElementById("r-timer").textContent = String(Math.min(el,3).toFixed(1)).padStart(4,"0") + " / 03.0 s";
+  const target = task==="passage" ? 25 : 3;
+  document.getElementById("r-timer").textContent = String(Math.min(el,target).toFixed(1)).padStart(4,"0") +
+    " / " + String(target.toFixed(1)).padStart(4,"0") + " s";
+  if (task==="passage") document.getElementById("p-count-timer").textContent = Math.floor(Math.min(el,target)) + " / 25 s";
   wctx.clearRect(0,0,waveCv.width,waveCv.height);
   wctx.strokeStyle = "#00288E"; wctx.beginPath();
   for (let i=0;i<data.length;i++){ const x=i/data.length*waveCv.width, y=(data[i]/255)*waveCv.height;
     if (i) wctx.lineTo(x,y); else wctx.moveTo(x,y); }
   wctx.stroke();
-  if (el >= 3) { stopRec(); return; }
+  if (el >= (task==="passage" ? 25 : 3)) { stopRec(); return; }
   rafId = requestAnimationFrame(tick);
 }
 
@@ -503,9 +556,47 @@ function zone(sym, v){
   if (n.sd && n.mean!=null) return v<=n.mean+n.sd? "green" : (v<=n.thr? "amber":"red");
   return v<=(n.thr!=null?n.thr:n.mean)? "green":"red";
 }
+function setTask(t){
+  task = t;
+  document.getElementById("tab-vowel").classList.toggle("sel", t==="vowel");
+  document.getElementById("tab-passage").classList.toggle("sel", t==="passage");
+  document.getElementById("passage-card").style.display = t==="passage" ? "" : "none";
+  document.getElementById("t-task").textContent = t==="passage" ? "Passage CPP (25s)" : "Sustained /a/ (3s)";
+}
 function analyze(){
   if (selected<0) return;
   const p = analyzeOne(takes[selected]);
+  lastParams = p;
+  const prof = profiles.find(x=>x.id===activeId);
+  document.getElementById("res-sub").textContent =
+    (prof? prof.name : "Profile") + " · " + (sex==="M"?"Male":"Female") + " · " + new Date().toLocaleString();
+  if (prof){ history.push({profileId:prof.id, ts:Date.now(), params:p}); persist(); }
+
+  if (task === "passage"){
+    // CPP-focused results (app's CppResultsScreen): the passage is a CPP test
+    document.getElementById("card-cpp").style.display = "";
+    document.getElementById("card-vocali").style.display = "none";
+    document.getElementById("card-params").style.display = "none";
+    const z = zone("CPP", p.CPP||0);
+    const level = z==="green" ? "ok" : (z==="amber" ? "watch" : "alert");
+    document.getElementById("cpp-value").textContent = (p.CPP||0).toFixed(2);
+    const pill = document.getElementById("cpp-zone");
+    pill.className = "pill " + (z==="green"?"green":z==="amber"?"amber":"red");
+    pill.textContent = z==="green" ? "Within Norm" : (z==="amber" ? "Worth monitoring" : "Below range");
+    document.getElementById("cppsd-line").textContent = "CPPsd  " + (p.CPPsd||0).toFixed(2) + " dB";
+    document.getElementById("verdict").innerHTML =
+      `<span class="pill ${level==='ok'?'green':level==='watch'?'amber':'red'}">${T_(level)}</span>
+       <div style="margin-top:8px;font-size:13px;color:var(--muted)">
+         CPP measures speech stability from connected speech. Provisional norms — screening only.</div>`;
+    show("scr-results");
+    speak("cpp_" + level);            // CPP-specific verdict (app clips)
+    return;
+  }
+
+  // /a/ task: full MDVP panel
+  document.getElementById("card-cpp").style.display = "none";
+  document.getElementById("card-vocali").style.display = "";
+  document.getElementById("card-params").style.display = "";
   let red=0, amber=0;
   document.getElementById("param-rows").innerHTML = Object.keys(UNITS).map(sym=>{
     const v = p[sym]||0, z = zone(sym,v);
@@ -520,13 +611,100 @@ function analyze(){
     `<span class="pill ${level==='ok'?'green':level==='watch'?'amber':'red'}">${T_(level)}</span>
      <div style="margin-top:8px;font-size:13px;color:var(--muted)">
        ${red+amber} parameter(s) outside the green zone. Provisional norms — screening only.</div>`;
-  const prof = profiles.find(x=>x.id===activeId);
-  document.getElementById("res-sub").textContent =
-    (prof? prof.name : "Profile") + " · " + (sex==="M"?"Male":"Female") + " · " + new Date().toLocaleString();
-  if (prof){ history.push({profileId:prof.id, ts:Date.now(), params:p}); persist(); }
   drawVocaligram(p);
   show("scr-results");
   speak("flag_" + level);
+}
+
+/* ============================== HISTORY ============================== */
+function renderHistory(){
+  const prof = profiles.find(x=>x.id===activeId);
+  const rows = history.filter(h=>h.profileId===activeId).slice().reverse();
+  document.getElementById("h-sub").textContent = (prof?prof.name:"—") + " · " + rows.length + " " + T_("tests");
+  document.getElementById("hlist").innerHTML = rows.map((h,i)=>{
+    const p = h.params||{};
+    const z = zone("CPP", p.CPP||0), z2 = zone("Jitt", p.Jitt||0);
+    const level = (z==="red"||z2==="red") ? "alert" : ((z==="amber"||z2==="amber") ? "watch" : "ok");
+    return `<div class="card">
+      <div class="row"><b>${new Date(h.ts).toLocaleString()}</b>
+        <span class="pill ${level==='ok'?'green':level==='watch'?'amber':'red'}" style="margin-left:auto">${T_(level)}</span></div>
+      <div style="font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--muted);margin:6px 0">
+        Fo ${(p.Fo||0).toFixed(1)} Hz · Jitt ${(p.Jitt||0).toFixed(2)}% · Shim ${(p.Shim||0).toFixed(2)}% · CPP ${(p.CPP||0).toFixed(2)} dB</div>
+      <div class="row">
+        <button class="outline" onclick="viewHist(${history.indexOf(h)})">View Results</button>
+        <button class="outline" style="color:var(--red);border-color:#ffe4e6" onclick="delHist(${history.indexOf(h)})">🗑 Delete</button>
+      </div></div>`;
+  }).join("") || `<div class="card" style="color:var(--muted)">No assessments yet.</div>`;
+}
+function viewHist(i){
+  const h = history[i]; if (!h) return;
+  lastParams = h.params;
+  const p = h.params||{};
+  // show the /a/ full panel for stored results
+  task = "vowel";
+  document.getElementById("card-cpp").style.display = "none";
+  document.getElementById("card-vocali").style.display = "";
+  document.getElementById("card-params").style.display = "";
+  let red=0, amber=0;
+  document.getElementById("param-rows").innerHTML = Object.keys(UNITS).map(sym=>{
+    const v = p[sym]||0, z = zone(sym,v);
+    if (z==="red") red++; if (z==="amber") amber++;
+    const dp = Math.abs(v)>=100?1:2;
+    const label = z==="green"?"Within Norm":(z==="amber"?"Borderline":"Outside");
+    return `<div class="param"><span>${sym}${UNITS[sym]?" ("+UNITS[sym]+")":""}</span>
+      <span><b>${v.toFixed(dp)}</b> <span class="z z-${z}">${label}</span></span></div>`;
+  }).join("");
+  const level = red>=2? "alert" : (red+amber>0? "watch":"ok");
+  document.getElementById("verdict").innerHTML =
+    `<span class="pill ${level==='ok'?'green':level==='watch'?'amber':'red'}">${T_(level)}</span>
+     <div style="margin-top:8px;font-size:13px;color:var(--muted)">${new Date(h.ts).toLocaleString()}</div>`;
+  const prof = profiles.find(x=>x.id===h.profileId);
+  document.getElementById("res-sub").textContent = (prof?prof.name:"") + " · " + new Date(h.ts).toLocaleString();
+  drawVocaligram(p);
+  show("scr-results");
+}
+function delHist(i){
+  if (!confirm(T_("delq"))) return;
+  history.splice(i,1); persist(); renderHistory();
+}
+
+/* ============================== REPORT (send to ENT / save, app parity) ============================== */
+function buildReport(){
+  const prof = profiles.find(x=>x.id===activeId);
+  const p = lastParams || {};
+  const lines = ["Vocometer — Vocal Health Monitor (嗓音分析师 / 嗓音分析師)","",
+    "Profile : " + (prof?prof.name:"—") + " · " + (sex==="M"?"Male":"Female") +
+      (prof && prof.age? " · " + prof.age : ""),
+    "Task    : " + (task==="passage" ? "Passage CPP — connected speech (25 s)" : "Sustained /a/ (3 s)"),
+    "Date    : " + new Date().toLocaleString(), "",
+    "PARAMETERS","----------"];
+  Object.keys(UNITS).forEach(sym=>{
+    const v = p[sym]; if (v==null) return;
+    const z = zone(sym,v);
+    lines.push(sym.padEnd(6) + String(v.toFixed(2)).padStart(10) + " " +
+      (UNITS[sym]||"").padEnd(3) + "   " + (z==="green"?"Within Norm":z==="amber"?"Borderline":"Outside"));
+  });
+  lines.push("", "Self-evaluation only — not a medical diagnosis. Provisional norms.");
+  document.getElementById("report-body").textContent = lines.join("\n");
+}
+function sendReport(){
+  const txt = document.getElementById("report-body").textContent;
+  const subject = "Vocometer Voice Report";
+  if (navigator.share){
+    navigator.share({title: subject, text: txt}).catch(()=>{
+      window.location.href = "mailto:?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(txt);
+    });
+  } else {
+    window.location.href = "mailto:?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(txt);
+  }
+}
+function saveReport(){
+  const txt = document.getElementById("report-body").textContent;
+  const blob = new Blob([txt], {type:"text/plain"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "vocometer-report.txt";
+  a.click();
 }
 
 /* ============================== VOCALIGRAM (faithful port of the app's Vocaligram.kt) ============================== */
